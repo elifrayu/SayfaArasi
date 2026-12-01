@@ -16,6 +16,8 @@ final class LibraryViewController: UIViewController {
     private let titleStackView = UIStackView()
     private let searchButton = UIButton(type: .system)
     
+    private let activityIndicator = UIActivityIndicatorView(style: .large)
+    
     var onSearchTapped: (() -> Void)?
     
     private let viewModel: LibraryViewModel
@@ -37,11 +39,11 @@ final class LibraryViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
     
-    
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUI()
-        print(viewModel.books.count)
+        bindViewModel()
+        viewModel.loadBooks()
     }
     //dinamik yönetmek için hesaplanmış boyutları hesapladık
     override func viewDidLayoutSubviews() {
@@ -66,6 +68,7 @@ final class LibraryViewController: UIViewController {
         setupStackViews()
         setupSearchButton()
         setupCollectionView()
+        setupActivityIndicator()
         setupConstraints()
     
     }
@@ -193,6 +196,38 @@ final class LibraryViewController: UIViewController {
     @objc private func searchButtonTapped(){
         onSearchTapped?()
     }
+    private func setupActivityIndicator(){
+        activityIndicator.hidesWhenStopped = true
+        view.addSubview(activityIndicator)
+        activityIndicator.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            activityIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor ),
+            activityIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor )
+        ])
+    }
+    //durum değişince haber verir
+    private func bindViewModel(){
+        viewModel.onStateChange = { [weak self] state in
+            self?.render(state)
+        }
+    }
+    //gelen duruma göre ekranı çiziyor
+    private func render(_ state: LibraryViewModel.State){
+        switch state{
+        case .idle:
+            break
+        case .loading:
+            activityIndicator.startAnimating()
+        case .loaded:
+            activityIndicator.stopAnimating()
+            collectionView.reloadData()
+        case .loadingNextPage:
+            break
+        case .error(let message):
+            activityIndicator.stopAnimating()
+            print("❌", message)
+        }
+    }
    
 }
 
@@ -219,7 +254,7 @@ extension LibraryViewController: UICollectionViewDataSource {
         ) as! BookCollectionViewCell
 
         let book = viewModel.books[indexPath.item]
-// kitap bilgileri hücreye aktarılıyor
+        // kitap bilgileri hücreye aktarılıyor
         cell.configure(book: book)
 
         return cell
@@ -234,5 +269,16 @@ extension LibraryViewController: UICollectionViewDelegate {
         let book = viewModel.books[indexPath.item]
 
         print(book.title)
+    }
+    
+    func collectionView(
+        _ collectionView: UICollectionView,
+        willDisplay cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        // son hücre ekrana girmek üzereyse sonraki sayfayı iste
+        if indexPath.item == viewModel.books.count - 1 {
+            viewModel.loadNextPage()
+        }
     }
 }

@@ -13,6 +13,10 @@ final class BookCollectionViewCell: UICollectionViewCell {
     private let titleLabel = UILabel()
     private let authorLabel = UILabel()
     private let stackView = UIStackView()
+    // devam eden indirme
+    private var imageTask: Task< Void, Never >?
+    //hücrenin beklediği kapak
+    private var currentURL: URL?
     
     static let reuseIdentifier = "BookCollectionViewCell"
     
@@ -98,13 +102,38 @@ final class BookCollectionViewCell: UICollectionViewCell {
         authorLabel.text = book.authors.isEmpty
             ? "Anonim"
             : book.authors.joined(separator: ", ")
+        
+        loadCover(from: book.coverURL)
     }
     override func prepareForReuse() {
         super.prepareForReuse()
-        
+        imageTask?.cancel()          // ← yeni: eski indirmeyi iptal et
+        imageTask = nil              // ← yeni
+        currentURL = nil
         titleLabel.text = nil
+        
         authorLabel.text = nil
         coverImageView.image = UIImage(systemName: "book.closed")
     }
+    private func loadCover(from url: URL?){
+        guard let url else { return }
+        currentURL = url
+        
+        imageTask = Task { [weak self] in
+                    // 1) İndir
+            guard let (data, _) = try? await URLSession.shared.data(from: url),
+                          let image = UIImage(data: data) else { return }
+
+                    // 2) Hâlâ geçerli mi?
+            guard !Task.isCancelled, self?.currentURL == url else { return }
+
+                    // 3) Göster
+            self?.coverImageView.image = image
+            
+        }
+
+    }
+    
+    
 }
 

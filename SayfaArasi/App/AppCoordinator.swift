@@ -25,7 +25,9 @@ final class AppCoordinator {
     
     private func setupLibrary() {
 
-            let viewModel = LibraryViewModel()
+            let apiClient = APIClient()
+            let repository = GoogleBooksRepository(apiClient: apiClient)
+            let viewModel = LibraryViewModel(repository: repository)
             let libraryVC = LibraryViewController(
                 viewModel: viewModel
             )
