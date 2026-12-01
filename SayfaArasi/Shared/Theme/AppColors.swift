@@ -39,21 +39,19 @@ enum AppColors{
         }
         
     }
-
-    static let tabBarBackground = UIColor(
-        red: 0.12,
-        green: 0.12,
-        blue: 0.12,
-        alpha: 1.0
-    )
-
-    static let tabBarSelected = UIColor(
-        red: 0.97,
-        green: 0.95,
-        blue: 0.91,
-        alpha: 1.0
-    )
-
-    static let tabBarUnselected = UIColor.gray
+    
+    static let tabBarSelected = UIColor { traitCollection in
+        if traitCollection.userInterfaceStyle == .dark {
+            return .white
+        } else {
+            return UIColor(
+                red: 0.12,
+                green: 0.12,
+                blue: 0.12,
+                alpha: 1.0
+                )
+        }
+    }
+    static let tabBarUnselected: UIColor = .secondaryLabel
     
 }
