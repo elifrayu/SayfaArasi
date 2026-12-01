@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Xcode kullanıcıya özel dosyalar
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# Gizli anahtarlar (GitHub'a ASLA gitmemeli)
+Secrets.swift
