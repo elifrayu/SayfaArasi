@@ -24,6 +24,9 @@ final class LibraryViewController: UIViewController {
     
     private let layout = UICollectionViewFlowLayout()
     
+    private var isLoadingNextPage = false
+    private weak var footerView: LoadingFooterView?
+    
     private lazy var collectionView = UICollectionView(
         frame: .zero,
         collectionViewLayout: layout
@@ -182,6 +185,11 @@ final class LibraryViewController: UIViewController {
         collectionView.backgroundColor = .clear
         collectionView.register(BookCollectionViewCell.self, forCellWithReuseIdentifier: BookCollectionViewCell.reuseIdentifier)
         
+        collectionView.register(
+            LoadingFooterView.self,
+            forSupplementaryViewOfKind: UICollectionView.elementKindSectionFooter,
+            withReuseIdentifier: LoadingFooterView.reuseIdentifier
+        )
         collectionView.dataSource = self
         collectionView.delegate = self
         view.addSubview(collectionView)
@@ -191,6 +199,7 @@ final class LibraryViewController: UIViewController {
         layout.scrollDirection = .vertical
         layout.minimumInteritemSpacing = 16
         layout.minimumLineSpacing = 24
+        layout.footerReferenceSize = CGSize(width: 0, height: 50)
     }
     
     @objc private func searchButtonTapped(){
@@ -220,17 +229,21 @@ final class LibraryViewController: UIViewController {
             activityIndicator.startAnimating()
         case .loaded:
             activityIndicator.stopAnimating()
+            isLoadingNextPage = false
+            footerView?.setLoading(false)
             collectionView.reloadData()
         case .loadingNextPage:
-            break
+            isLoadingNextPage = true
+            footerView?.setLoading(true)
         case .error(let message):
             activityIndicator.stopAnimating()
+            isLoadingNextPage = false
+            footerView?.setLoading(false)
             print("❌", message)
         }
     }
    
 }
-
 
 
 extension LibraryViewController: UICollectionViewDataSource {
@@ -259,6 +272,22 @@ extension LibraryViewController: UICollectionViewDataSource {
 
         return cell
     }
+    
+    func collectionView(
+        _ collectionView: UICollectionView,
+        viewForSupplementaryElementOfKind kind: String,
+        at indexPath: IndexPath
+    ) -> UICollectionReusableView {
+        let footer = collectionView.dequeueReusableSupplementaryView(
+            ofKind: kind,
+            withReuseIdentifier: LoadingFooterView.reuseIdentifier,
+            for: indexPath
+        ) as! LoadingFooterView
+
+        footer.setLoading(isLoadingNextPage)
+        footerView = footer
+        return footer
+    }
 }
 extension LibraryViewController: UICollectionViewDelegate {
 
@@ -281,4 +310,5 @@ extension LibraryViewController: UICollectionViewDelegate {
             viewModel.loadNextPage()
         }
     }
+    
 }

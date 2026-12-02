@@ -68,13 +68,15 @@ final class LibraryViewModel {
             defer { isLoadingNextPage = false }
             do{
                 let newBooks = try await repository.searchBooks(query: defaultQuery, startIndex: nextStartIndex)
+                books.append(contentsOf: newBooks)
                 //bir sonraki index 40 dan başlar
                 nextStartIndex += newBooks.count                       // 20 + 20 = 40
                 hasMorePages = newBooks.count == Endpoint.pageSize     // 20 == 20 → true
                 
                 state = .loaded
             }catch{
-                state = .loaded
+                print("❌ next page:", error)                       // ← buraya
+                    state = .loaded
             }
         }
     }
