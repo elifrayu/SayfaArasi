@@ -21,4 +21,10 @@ final class GoogleBooksRepository: BookRepository {
         )
         return response.items?.map { $0.toDomain() } ?? []
     }
+    
+    func fetchBook(id: String) async throws -> Book {
+        let dto: VolumeDTO = try await apiClient.request(.volume(id: id))
+        
+        return dto.toDomain()
+    }
 }

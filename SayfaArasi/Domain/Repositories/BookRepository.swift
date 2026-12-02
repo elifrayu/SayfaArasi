@@ -9,4 +9,6 @@ import Foundation
 
 protocol BookRepository{
     func searchBooks(query: String, startIndex: Int) async throws -> [Book]
+    
+    func fetchBook(id: String) async throws -> Book
 }

@@ -120,14 +120,13 @@ final class BookCollectionViewCell: UICollectionViewCell {
         currentURL = url
         
         imageTask = Task { [weak self] in
-                    // 1) İndir
+                
             guard let (data, _) = try? await URLSession.shared.data(from: url),
                           let image = UIImage(data: data) else { return }
 
-                    // 2) Hâlâ geçerli mi?
             guard !Task.isCancelled, self?.currentURL == url else { return }
 
-                    // 3) Göster
+            
             self?.coverImageView.image = image
             
         }

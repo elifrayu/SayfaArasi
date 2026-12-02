@@ -40,24 +40,27 @@ struct ImageLinksDTO: Decodable{
     let medium: String?
     let large: String?
     let extraLarge: String?
+    var largestURLString: String?{
+        extraLarge ?? large ?? medium ?? small ?? thumbnail
+    }
 }
 
 extension VolumeDTO{
     
     //kapak adresini https e çeviriyorum
-    private var coverURL: URL?{
-        guard let thumbnail = volumeInfo.imageLinks?.thumbnail else {
-                    return nil
-                }
-        let secureString = thumbnail.replacingOccurrences(of: "http://", with: "https://")
+    private func secureURL(from string: String?) -> URL?{
+        guard let string else { return nil}
+        let secureString = string.replacingOccurrences(of: "http://", with: "https://")
         return URL(string: secureString)
+        
     }
     func toDomain() -> Book {
         Book(
             id: id,
             title: volumeInfo.title ?? "Başlıksız",
             authors: volumeInfo.authors ?? [],
-            coverURL: coverURL,
+            coverURL: secureURL(from: volumeInfo.imageLinks?.thumbnail),
+            largeCoverURL: secureURL(from: volumeInfo.imageLinks?.largestURLString),
             description: volumeInfo.description
             )
     }

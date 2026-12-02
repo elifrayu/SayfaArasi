@@ -12,5 +12,6 @@ struct Book {
     let title: String
     let authors: [String]
     let coverURL: URL?
+    let largeCoverURL: URL?
     let description: String?
 }
