@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Book {
+struct Book: Codable{
     let id: String
     let title: String
     let authors: [String]
