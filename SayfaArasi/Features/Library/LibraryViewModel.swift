@@ -53,7 +53,7 @@ final class LibraryViewModel {
                 
             }
             catch{
-                state = .error("Kitaplar yüklenemedi")
+                state = .error(Localization.text("library.error"))
             }
         }
     }

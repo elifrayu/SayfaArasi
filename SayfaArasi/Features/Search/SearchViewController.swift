@@ -15,6 +15,6 @@ final class SearchViewController : UIViewController {
     
     private func setupUI(){
         view.backgroundColor = AppColors.background
-        title = "ARAMA"
+        title = Localization.text("search.title")
     }
 }

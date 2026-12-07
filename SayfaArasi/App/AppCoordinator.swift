@@ -13,11 +13,20 @@ final class AppCoordinator {
     private let libraryNav = UINavigationController()
     private let profileNav = UINavigationController()
     
+    private let repository: BookRepository = GoogleBooksRepository(apiClient: APIClient())
+    private let favoritesStore: FavoritesStore = UserDefaultsFavoritesStore()
+    private let settingsStore: SettingsStore = UserDefaultsSettingsStore()
+    
     init(window: UIWindow) {
         self.window = window
     }
     
+    private func applyTheme() {
+        window.overrideUserInterfaceStyle = settingsStore.isDarkMode ? .dark : .light
+    }
     func start() {
+            Localization.changeLanguage(to: settingsStore.language)
+            applyTheme()
             setupLibrary()
             setupProfile()
             setupTabBar()
@@ -25,8 +34,6 @@ final class AppCoordinator {
     
     private func setupLibrary() {
 
-            let apiClient = APIClient()
-            let repository = GoogleBooksRepository(apiClient: apiClient)
             let viewModel = LibraryViewModel(repository: repository)
             let libraryVC = LibraryViewController(
                 viewModel: viewModel
@@ -35,14 +42,17 @@ final class AppCoordinator {
             libraryVC.onSearchTapped = { [weak self] in
                 self?.showSearch()
             }
-
+            libraryVC.onBookSelected = { [weak self] id in
+                guard let self else { return }
+                self.showBookDetail(id: id, on: self.libraryNav)
+            }
             libraryNav.setViewControllers(
                 [libraryVC],
                 animated: false
             )
 
             libraryNav.tabBarItem = UITabBarItem(
-                title: "Kütüphane",
+                title: Localization.text("tab.library"),
                 image: UIImage(systemName: "books.vertical"),
                 tag: 0
             )
@@ -50,18 +60,36 @@ final class AppCoordinator {
     
     private func setupProfile() {
 
-           let profileVC = ProfileViewController()
-
+        let profileVC = ProfileViewController(favoritesStore: favoritesStore, isDarkMode: settingsStore.isDarkMode,language: settingsStore.language)
+        
+            profileVC.onFavoritesTapped = { [weak self] in
+                self?.showFavorites()
+            }
+        
+            profileVC.onLanguageChanged = { [weak self] code in
+                guard let self else { return }
+                self.settingsStore.language = code
+                self.start()
+                }
+        
+            profileVC.onThemeChanged = { [weak self] isDark in
+            guard let self else { return }
+            self.settingsStore.isDarkMode = isDark
+            self.applyTheme()
+                }
+            
            profileNav.setViewControllers(
                [profileVC],
                animated: false
            )
 
            profileNav.tabBarItem = UITabBarItem(
-               title: "Profil",
+               title: Localization.text("tab.profile"),
                image: UIImage(systemName: "person"),
                tag: 1
            )
+        
+        
        }
     private func setupTabBar() {
             let tabBarController = UITabBarController()
@@ -85,6 +113,24 @@ final class AppCoordinator {
     private func showSearch(){
         let searchVC = SearchViewController()
         libraryNav.pushViewController(searchVC, animated: true)
+    }
+    
+    private func showBookDetail(id: String, on nav: UINavigationController) {
+        let viewModel = BookDetailViewModel(repository: repository,favoritesStore: favoritesStore, bookID: id)
+        let detailVC = BookDetailViewController(viewModel: viewModel)
+        nav.pushViewController(detailVC, animated: true)
+    }
+    
+    private func showFavorites() {
+        let viewModel = FavoritesViewModel(favoritesStore: favoritesStore)
+        let favoritesVC = FavoritesViewController(viewModel: viewModel)
+
+        favoritesVC.onBookSelected = { [weak self] id in
+            guard let self else { return }
+            self.showBookDetail(id: id, on: self.profileNav)
+        }
+
+        profileNav.pushViewController(favoritesVC, animated: true)
     }
     
     }

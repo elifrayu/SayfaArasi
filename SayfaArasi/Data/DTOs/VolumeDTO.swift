@@ -57,11 +57,24 @@ extension VolumeDTO{
     func toDomain() -> Book {
         Book(
             id: id,
-            title: volumeInfo.title ?? "Başlıksız",
+            title: volumeInfo.title ?? Localization.text("book.untitled"),
             authors: volumeInfo.authors ?? [],
             coverURL: secureURL(from: volumeInfo.imageLinks?.thumbnail),
             largeCoverURL: secureURL(from: volumeInfo.imageLinks?.largestURLString),
-            description: volumeInfo.description
+            description: volumeInfo.description?.strippingHTML
             )
+    }
+}
+extension String {
+    var strippingHTML: String {
+        self
+            .replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "</p>", with: "\n\n", options: .caseInsensitive)
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

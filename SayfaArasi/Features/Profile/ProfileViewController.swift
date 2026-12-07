@@ -43,11 +43,27 @@ final class ProfileViewController : UIViewController {
     private let appearanceTitleLabel = UILabel()
     private let appearanceSubtitleLabel = UILabel()
 
-    private let appearanceSegmentedControl = UISegmentedControl(
-        items: [UIImage(systemName: "sun.max")!,
-                UIImage(systemName: "moon")!
-               ]
-    )
+    var onFavoritesTapped: (() -> Void)?
+    private let favoritesStore: FavoritesStore
+    
+    private let appearanceSwitch = UISwitch()
+    var onThemeChanged: ((Bool) -> Void)?
+    private let initialDarkMode: Bool
+    
+    init(favoritesStore: FavoritesStore, isDarkMode: Bool, language: String) {
+        self.favoritesStore = favoritesStore
+        self.initialDarkMode = isDarkMode
+        self.initialLanguage = language
+        super.init(nibName: nil, bundle: nil)
+    }
+    
+    var onLanguageChanged: ((String) -> Void)?
+    private let initialLanguage: String
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -69,9 +85,12 @@ final class ProfileViewController : UIViewController {
         
         setupConstraints()
     }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        favoritesCountLabel.text = String(format: Localization.text("profile.bookCount"), favoritesStore.favorites.count)
+    }
     private func setupUI(){
         view.backgroundColor = AppColors.background
-        title = "Profil"
     }
     
     private func setupScrollView(){
@@ -154,17 +173,16 @@ final class ProfileViewController : UIViewController {
                 languageSegmentedControl.widthAnchor.constraint(equalToConstant: 100),
                 
                 appearanceIconImageView.widthAnchor.constraint(equalToConstant: 24),
-                appearanceIconImageView.heightAnchor.constraint(equalToConstant: 24),
+                appearanceIconImageView.heightAnchor.constraint(equalToConstant: 24)
 
-                appearanceSegmentedControl.widthAnchor.constraint(equalToConstant: 100)
             ])
     }
     private func setupHeader() {
-        titleLabel.text = "Profil"
+        titleLabel.text = Localization.text("tab.profile")
         titleLabel.font = AppTypography.largeTitle
         titleLabel.textColor = AppColors.primaryText
 
-        subtitleLabel.text = "senin tercihlerin..."
+        subtitleLabel.text = Localization.text("profile.subtitle")
         subtitleLabel.font = AppTypography.body
         subtitleLabel.textColor = .secondaryLabel
         subtitleLabel.numberOfLines = 0
@@ -186,17 +204,18 @@ final class ProfileViewController : UIViewController {
             blue: 0.29,
             alpha: 1.0
         )
-
+        let tap = UITapGestureRecognizer(target: self, action: #selector(favoritesCardTapped))
+        favoritesCardView.addGestureRecognizer(tap)
+        
         favoritesCardView.layer.cornerRadius = 20
-
         contentStackView.addArrangedSubview(favoritesCardView)
+       
     }
     private func setupFavoritesLabels() {
-        favoritesTitleLabel.text = "Favorilerim"
+        favoritesTitleLabel.text = Localization.text("favorites.title")
         favoritesTitleLabel.font = AppTypography.title
         favoritesTitleLabel.textColor = .white
 
-        favoritesCountLabel.text = "0 kitap"
         favoritesCountLabel.font = AppTypography.body
         favoritesCountLabel.textColor = .white
 
@@ -216,7 +235,7 @@ final class ProfileViewController : UIViewController {
         favoritesCardView.addSubview(favoritesChevronImageView)
     }
     private func setupPreferences() {
-        preferencesTitleLabel.text = "TERCİHLER"
+        preferencesTitleLabel.text = Localization.text("profile.preferences")
         preferencesTitleLabel.font = AppTypography.caption
         preferencesTitleLabel.textColor = .secondaryLabel
 
@@ -232,15 +251,16 @@ final class ProfileViewController : UIViewController {
         languageIconImageView.tintColor = AppColors.primaryText
         languageIconImageView.contentMode = .scaleAspectFit
 
-        languageTitleLabel.text = "Dil"
+        languageTitleLabel.text = Localization.text("profile.language")
         languageTitleLabel.font = AppTypography.body
         languageTitleLabel.textColor = AppColors.primaryText
 
-        languageSubtitleLabel.text = "Uygulama dili"
+        languageSubtitleLabel.text = Localization.text("profile.languageSubtitle")
         languageSubtitleLabel.font = AppTypography.caption
         languageSubtitleLabel.textColor = .secondaryLabel
 
-        languageSegmentedControl.selectedSegmentIndex = 0
+        languageSegmentedControl.selectedSegmentIndex = initialLanguage == "en" ? 1 : 0
+        languageSegmentedControl.addTarget(self, action: #selector(languageChanged), for: .valueChanged)
     }
     private func setupLanguageStackViews() {
         languageTextStackView.axis = .vertical
@@ -265,15 +285,17 @@ final class ProfileViewController : UIViewController {
         appearanceIconImageView.tintColor = AppColors.primaryText
         appearanceIconImageView.contentMode = .scaleAspectFit
         
-        appearanceTitleLabel.text = "Tema"
+        appearanceTitleLabel.text = Localization.text("profile.theme")
         appearanceTitleLabel.font = AppTypography.body
         appearanceTitleLabel.textColor = AppColors.primaryText
         
-        appearanceSubtitleLabel.text = "Uygulama teması"
+        appearanceSubtitleLabel.text = Localization.text("profile.themeSubtitle")
         appearanceSubtitleLabel.font = AppTypography.caption
         appearanceSubtitleLabel.textColor = .secondaryLabel
         
-        appearanceSegmentedControl.selectedSegmentIndex = 0
+        appearanceSwitch.isOn = initialDarkMode
+        appearanceSwitch.onTintColor = AppColors.primaryText
+        appearanceSwitch.addTarget(self, action: #selector(themeSwitchChanged), for: .valueChanged)
     }
     private func setupAppearanceStackViews(){
         appearanceTextStackView.axis = .vertical
@@ -289,8 +311,18 @@ final class ProfileViewController : UIViewController {
         
         appearanceRowStackView.addArrangedSubview(appearanceIconImageView)
         appearanceRowStackView.addArrangedSubview(appearanceTextStackView)
-        appearanceRowStackView.addArrangedSubview(appearanceSegmentedControl)
+        appearanceRowStackView.addArrangedSubview(appearanceSwitch)
         
         preferencesStackView.addArrangedSubview(appearanceRowStackView)
+    }
+    @objc private func favoritesCardTapped() {
+        onFavoritesTapped?()
+    }
+    @objc private func themeSwitchChanged() {
+        onThemeChanged?(appearanceSwitch.isOn)
+    }
+    @objc private func languageChanged() {
+        let code = languageSegmentedControl.selectedSegmentIndex == 1 ? "en" : "tr"
+        onLanguageChanged?(code)
     }
 }

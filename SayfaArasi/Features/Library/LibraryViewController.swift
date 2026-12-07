@@ -15,17 +15,17 @@ final class LibraryViewController: UIViewController {
     private let bookmarkImageView = UIImageView()
     private let titleStackView = UIStackView()
     private let searchButton = UIButton(type: .system)
-    
     private let activityIndicator = UIActivityIndicatorView(style: .large)
     
     var onSearchTapped: (() -> Void)?
     
     private let viewModel: LibraryViewModel
-    
     private let layout = UICollectionViewFlowLayout()
     
     private var isLoadingNextPage = false
     private weak var footerView: LoadingFooterView?
+    
+    var onBookSelected: ((String) -> Void)?
     
     private lazy var collectionView = UICollectionView(
         frame: .zero,
@@ -80,7 +80,7 @@ final class LibraryViewController: UIViewController {
         titleLabel.font = AppTypography.largeTitle
         titleLabel.textColor = AppColors.primaryText
         
-        subtitleLabel.text = "hangi sayfadasın ?"
+        subtitleLabel.text = Localization.text("library.subtitle")
         subtitleLabel.font = AppTypography.body
         subtitleLabel.textColor = .secondaryLabel
     }
@@ -297,7 +297,7 @@ extension LibraryViewController: UICollectionViewDelegate {
     ) {
         let book = viewModel.books[indexPath.item]
 
-        print(book.title)
+        onBookSelected?(book.id)
     }
     
     func collectionView(

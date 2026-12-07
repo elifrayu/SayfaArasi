@@ -100,15 +100,15 @@ final class BookCollectionViewCell: UICollectionViewCell {
         titleLabel.text = book.title
 
         authorLabel.text = book.authors.isEmpty
-            ? "Anonim"
+            ? Localization.text("book.anonymous")
             : book.authors.joined(separator: ", ")
         
         loadCover(from: book.coverURL)
     }
     override func prepareForReuse() {
         super.prepareForReuse()
-        imageTask?.cancel()          // ← yeni: eski indirmeyi iptal et
-        imageTask = nil              // ← yeni
+        imageTask?.cancel()          // eski indirmeyi iptal et
+        imageTask = nil              // yeni
         currentURL = nil
         titleLabel.text = nil
         
