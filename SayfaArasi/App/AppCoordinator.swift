@@ -24,12 +24,12 @@ final class AppCoordinator {
     private func applyTheme() {
         window.overrideUserInterfaceStyle = settingsStore.isDarkMode ? .dark : .light
     }
-    func start() {
+    func start(selectedTab: Int = 0, animated: Bool = false) {
             Localization.changeLanguage(to: settingsStore.language)
             applyTheme()
             setupLibrary()
             setupProfile()
-            setupTabBar()
+            setupTabBar(selectedTab: selectedTab, animated: animated)
         }
     
     private func setupLibrary() {
@@ -69,7 +69,7 @@ final class AppCoordinator {
             profileVC.onLanguageChanged = { [weak self] code in
                 guard let self else { return }
                 self.settingsStore.language = code
-                self.start()
+                self.start(selectedTab: 1, animated: true)
                 }
         
             profileVC.onThemeChanged = { [weak self] isDark in
@@ -91,7 +91,7 @@ final class AppCoordinator {
         
         
        }
-    private func setupTabBar() {
+    private func setupTabBar(selectedTab: Int, animated: Bool) {
             let tabBarController = UITabBarController()
 
             tabBarController.viewControllers = [
@@ -103,15 +103,28 @@ final class AppCoordinator {
 
             tabBarController.tabBar.unselectedItemTintColor =
                 AppColors.tabBarUnselected
+            tabBarController.selectedIndex = selectedTab
         
-            window.rootViewController = tabBarController
-
-            window.makeKeyAndVisible()
+           if animated {
+                UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve) {
+                    self.window.rootViewController = tabBarController
+                }
+            } else {
+                window.rootViewController = tabBarController
+                window.makeKeyAndVisible()
+            }
         
         }
     
     private func showSearch(){
-        let searchVC = SearchViewController()
+        let viewModel = SearchViewModel(repository: repository)
+        let searchVC = SearchViewController(viewModel: viewModel)
+
+        searchVC.onBookSelected = { [weak self] id in
+            guard let self else { return }
+            self.showBookDetail(id: id, on: self.libraryNav)
+        }
+
         libraryNav.pushViewController(searchVC, animated: true)
     }
     
