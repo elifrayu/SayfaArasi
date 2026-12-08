@@ -15,6 +15,7 @@ final class LibraryViewController: UIViewController {
     private let bookmarkImageView = UIImageView()
     private let titleStackView = UIStackView()
     private let searchButton = UIButton(type: .system)
+    private let errorView = ErrorStateView()
     private let activityIndicator = UIActivityIndicatorView(style: .large)
     
     var onSearchTapped: (() -> Void)?
@@ -26,6 +27,7 @@ final class LibraryViewController: UIViewController {
     private weak var footerView: LoadingFooterView?
     
     private let refreshControl = UIRefreshControl()
+    
     
     var onBookSelected: ((String) -> Void)?
     
@@ -221,6 +223,18 @@ final class LibraryViewController: UIViewController {
             activityIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor ),
             activityIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor )
         ])
+        errorView.isHidden = true
+        errorView.onRetry = { [weak self] in
+            self?.viewModel.loadBooks()
+        }
+        view.addSubview(errorView)
+        errorView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            errorView.topAnchor.constraint(equalTo: collectionView.topAnchor),
+            errorView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            errorView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            errorView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+        ])
     }
     //durum değişince haber verir
     private func bindViewModel(){
@@ -234,10 +248,12 @@ final class LibraryViewController: UIViewController {
         case .idle:
             break
         case .loading:
-            if !refreshControl.isRefreshing {   
+            errorView.isHidden = true
+            if !refreshControl.isRefreshing {
                     activityIndicator.startAnimating()
                 }
         case .loaded:
+            errorView.isHidden = true
             activityIndicator.stopAnimating()
             refreshControl.endRefreshing()
             isLoadingNextPage = false
@@ -251,7 +267,8 @@ final class LibraryViewController: UIViewController {
             refreshControl.endRefreshing()
             isLoadingNextPage = false
             footerView?.setLoading(false)
-            print("❌", message)
+            errorView.configure(message: message)
+            errorView.isHidden = false
         }
     }
    

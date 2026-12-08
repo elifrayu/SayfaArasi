@@ -17,6 +17,7 @@ final class BookDetailViewController: UIViewController{
     private let descriptionLabel = UILabel()
     private let activityIndicator = UIActivityIndicatorView(style: .large)
     
+    private let errorView = ErrorStateView()
     //dependincies
     private let viewModel: BookDetailViewModel
     
@@ -82,13 +83,19 @@ final class BookDetailViewController: UIViewController{
         contentStack.addArrangedSubview(authorLabel)
         contentStack.addArrangedSubview(favoriteButton)
         contentStack.addArrangedSubview(descriptionLabel)
-        
+        view.addSubview(activityIndicator)
+
+        errorView.isHidden = true
+        errorView.onRetry = { [weak self] in
+            self?.viewModel.loadBook()
+        }
+        view.addSubview(errorView)
         view.addSubview(activityIndicator)
     }
     
     private func setupConstraints(){
         let padding: CGFloat = 24
-        
+        errorView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         contentStack.translatesAutoresizingMaskIntoConstraints = false
         activityIndicator.translatesAutoresizingMaskIntoConstraints = false
@@ -113,7 +120,12 @@ final class BookDetailViewController: UIViewController{
 
                 
             activityIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            activityIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            activityIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+
+            errorView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            errorView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            errorView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            errorView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
             ])
     }
     
@@ -131,9 +143,11 @@ final class BookDetailViewController: UIViewController{
         case .idle:
             break
         case .loading:
+            errorView.isHidden = true
             scrollView.isHidden = true
             activityIndicator.startAnimating()
         case .loaded:
+            errorView.isHidden = true
             activityIndicator.stopAnimating()
             scrollView.isHidden = false
             if let book = viewModel.book {
@@ -141,7 +155,9 @@ final class BookDetailViewController: UIViewController{
             }
         case .error(let message):
             activityIndicator.stopAnimating()
-            print("hata ekranı", message)
+            scrollView.isHidden = true
+            errorView.configure(message: message)
+            errorView.isHidden = false
         }
     }
     
