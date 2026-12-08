@@ -25,6 +25,8 @@ final class LibraryViewController: UIViewController {
     private var isLoadingNextPage = false
     private weak var footerView: LoadingFooterView?
     
+    private let refreshControl = UIRefreshControl()
+    
     var onBookSelected: ((String) -> Void)?
     
     private lazy var collectionView = UICollectionView(
@@ -193,6 +195,9 @@ final class LibraryViewController: UIViewController {
         collectionView.dataSource = self
         collectionView.delegate = self
         view.addSubview(collectionView)
+        
+        refreshControl.addTarget(self, action: #selector(refreshPulled), for: .valueChanged)
+        collectionView.refreshControl = refreshControl
     }
     
     private func setupLayout() {
@@ -204,6 +209,9 @@ final class LibraryViewController: UIViewController {
     
     @objc private func searchButtonTapped(){
         onSearchTapped?()
+    }
+    @objc private func refreshPulled() {
+        viewModel.loadBooks()
     }
     private func setupActivityIndicator(){
         activityIndicator.hidesWhenStopped = true
@@ -226,9 +234,12 @@ final class LibraryViewController: UIViewController {
         case .idle:
             break
         case .loading:
-            activityIndicator.startAnimating()
+            if !refreshControl.isRefreshing {   
+                    activityIndicator.startAnimating()
+                }
         case .loaded:
             activityIndicator.stopAnimating()
+            refreshControl.endRefreshing()
             isLoadingNextPage = false
             footerView?.setLoading(false)
             collectionView.reloadData()
@@ -237,6 +248,7 @@ final class LibraryViewController: UIViewController {
             footerView?.setLoading(true)
         case .error(let message):
             activityIndicator.stopAnimating()
+            refreshControl.endRefreshing()
             isLoadingNextPage = false
             footerView?.setLoading(false)
             print("❌", message)
