@@ -61,8 +61,26 @@ extension VolumeDTO{
             authors: volumeInfo.authors ?? [],
             coverURL: secureURL(from: volumeInfo.imageLinks?.thumbnail),
             largeCoverURL: secureURL(from: volumeInfo.imageLinks?.largestURLString),
-            description: volumeInfo.description?.strippingHTML
+            description: volumeInfo.description?.strippingHTML,
+            publisher: volumeInfo.publisher,
+            publishedDate: volumeInfo.publishedDate,
+            pageCount: volumeInfo.pageCount,
+            categories: mainCategories(from: volumeInfo.categories)
             )
+    }
+    private func mainCategories(from categories: [String]?) -> [String]? {
+        guard let categories else { return nil }
+        var result: [String] = []
+        for category in categories {
+            let main = category
+                .components(separatedBy: "/")
+                .first?
+                .trimmingCharacters(in: .whitespaces) ?? ""
+            if !main.isEmpty && !result.contains(main) {
+                result.append(main)
+            }
+        }
+        return result
     }
 }
 extension String {

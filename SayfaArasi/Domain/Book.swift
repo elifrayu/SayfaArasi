@@ -14,4 +14,8 @@ struct Book: Codable{
     let coverURL: URL?
     let largeCoverURL: URL?
     let description: String?
+    let publisher: String?
+    let publishedDate: String?
+    let pageCount: Int?
+    let categories: [String]?
 }

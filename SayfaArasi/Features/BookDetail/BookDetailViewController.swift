@@ -16,6 +16,7 @@ final class BookDetailViewController: UIViewController{
     private let favoriteButton = UIButton(type: .system)
     private let descriptionLabel = UILabel()
     private let activityIndicator = UIActivityIndicatorView(style: .large)
+    private let infoStack = UIStackView()
     
     private let errorView = ErrorStateView()
     //dependincies
@@ -73,6 +74,9 @@ final class BookDetailViewController: UIViewController{
         descriptionLabel.numberOfLines = 0
 
         activityIndicator.hidesWhenStopped = true
+        
+        infoStack.axis = .vertical
+        infoStack.spacing = 8
     }
     //kim kimin içinde
     private func setupHierarchy(){
@@ -82,6 +86,7 @@ final class BookDetailViewController: UIViewController{
         contentStack.addArrangedSubview(coverImageView)
         contentStack.addArrangedSubview(authorLabel)
         contentStack.addArrangedSubview(favoriteButton)
+        contentStack.addArrangedSubview(infoStack)
         contentStack.addArrangedSubview(descriptionLabel)
         view.addSubview(activityIndicator)
 
@@ -167,6 +172,7 @@ final class BookDetailViewController: UIViewController{
         descriptionLabel.text = book.description ?? Localization.text("detail.noDescription")
         loadCover(large: book.largeCoverURL, fallback: book.coverURL)
         updateFavoriteButton(isFavorite: viewModel.isFavorite)
+        showInfo(for: book)
     }
     
     private func loadCover(large: URL?, fallback: URL?) {
@@ -198,5 +204,46 @@ final class BookDetailViewController: UIViewController{
         config?.image = UIImage(systemName: isFavorite ? "heart.fill" : "heart")
         favoriteButton.configuration = config
     }
-    
+    private func makeInfoRow(title: String, value: String) -> UIView {
+        let titleLabel = UILabel()
+        titleLabel.text = title
+        titleLabel.font = AppTypography.caption
+        titleLabel.textColor = .secondaryLabel
+
+        let valueLabel = UILabel()
+        valueLabel.text = value
+        valueLabel.font = AppTypography.body
+        valueLabel.textColor = AppColors.primaryText
+        valueLabel.textAlignment = .right
+        valueLabel.numberOfLines = 0
+
+        let row = UIStackView(arrangedSubviews: [titleLabel, valueLabel])
+        row.axis = .horizontal
+        row.spacing = 12
+        titleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        return row
+    }
+
+    private func showInfo(for book: Book) {
+        infoStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+
+        var rows: [(String, String)] = []
+        if let publisher = book.publisher {
+            rows.append((Localization.text("detail.publisher"), publisher))
+        }
+        if let date = book.publishedDate {
+            rows.append((Localization.text("detail.publishedDate"), date))
+        }
+        if let pages = book.pageCount, pages > 0 {
+            rows.append((Localization.text("detail.pageCount"), "\(pages)"))
+        }
+        if let categories = book.categories, !categories.isEmpty {
+            rows.append((Localization.text("detail.categories"), categories.joined(separator: ", ")))
+        }
+
+        rows.forEach { title, value in
+            infoStack.addArrangedSubview(makeInfoRow(title: title, value: value))
+        }
+        infoStack.isHidden = rows.isEmpty
+    }
 }
