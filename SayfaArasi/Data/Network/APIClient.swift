@@ -15,14 +15,22 @@ enum NetworkError: Error{
 }
 
 final class APIClient{
+    
+    private let session: URLSession
+
+        init(session: URLSession = .shared) {
+            self.session = session
+        }
+    
     func request<T: Decodable>(_ endpoint: Endpoint) async throws -> T {
         // Url yi alalım
         guard let url = endpoint.url else{
             throw NetworkError.invalidURL
         }
         
-        // isteği gönderme ve cevap bekleme
-        let(data, response) = try await URLSession.shared.data(from: url)
+         //let(data, response) = try await URLSession.shared.data(from: url)
+        
+         let (data, response) = try await session.data(from: url)
         
         //kontrol
         guard let httpResponse = response as? HTTPURLResponse,
