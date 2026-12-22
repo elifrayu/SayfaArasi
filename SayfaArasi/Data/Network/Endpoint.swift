@@ -24,7 +24,7 @@ enum Endpoint{
         //anahtar varsa ekle yoksa anahtarsız devam et
         if let apiKey = Self.apiKey{
             items.append(URLQueryItem(name: "key", value: apiKey))
-                         }
+        }
         components.queryItems = items.isEmpty ? nil : items
         return components.url
     }
@@ -39,20 +39,20 @@ enum Endpoint{
     }
     
     private var queryItems: [URLQueryItem] {
-            switch self {
-            case .search(let query, let startIndex):
-                return [
-                    URLQueryItem(name: "q", value: query),
-                    URLQueryItem(name: "startIndex", value: String(startIndex)),
-                    URLQueryItem(name: "maxResults", value: String(Self.pageSize))
-                ]
-            case .volume:
-                return []
-            }
+        switch self {
+        case .search(let query, let startIndex):
+            return [
+                URLQueryItem(name: "q", value: query),
+                URLQueryItem(name: "startIndex", value: String(startIndex)),
+                URLQueryItem(name: "maxResults", value: String(Self.pageSize))
+            ]
+        case .volume:
+            return []
         }
+    }
     
     private static var apiKey: String? {
-            let key = ProcessInfo.processInfo.environment["GOOGLE_BOOKS_API_KEY"]
-            return (key?.isEmpty == false) ? key : nil
-        }
+        let key = ProcessInfo.processInfo.environment["GOOGLE_BOOKS_API_KEY"]
+        return (key?.isEmpty == false) ? key : nil
+    }
 }
