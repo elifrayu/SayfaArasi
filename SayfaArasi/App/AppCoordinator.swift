@@ -13,9 +13,12 @@ final class AppCoordinator {
     private let libraryNav = UINavigationController()
     private let profileNav = UINavigationController()
     
-    private let repository: BookRepository = GoogleBooksRepository(apiClient: APIClient())
-    private let favoritesStore: FavoritesStore = UserDefaultsFavoritesStore()
-    private let settingsStore: SettingsStore = UserDefaultsSettingsStore()
+    //private let repository: BookRepository = GoogleBooksRepository(apiClient: APIClient())
+    private let repository = DIManager.shared.resolve(BookRepository.self)
+    //private let favoritesStore: FavoritesStore = UserDefaultsFavoritesStore()
+    private let favoritesStore = DIManager.shared.resolve(FavoritesStore.self)
+    //private let settingsStore: SettingsStore = UserDefaultsSettingsStore()
+    private let settingsStore = DIManager.shared.resolve(SettingsStore.self)
     
     init(window: UIWindow) {
         self.window = window
