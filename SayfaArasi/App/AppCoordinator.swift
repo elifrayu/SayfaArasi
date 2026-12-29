@@ -20,6 +20,8 @@ final class AppCoordinator {
     //private let settingsStore: SettingsStore = UserDefaultsSettingsStore()
     private let settingsStore = DIManager.shared.resolve(SettingsStore.self)
     
+    private let imageLoader = DIManager.shared.resolve(ImageLoader.self)
+    private let recentSearchesStore = DIManager.shared.resolve(RecentSearchesStore.self)
     init(window: UIWindow) {
         self.window = window
     }
@@ -40,7 +42,8 @@ final class AppCoordinator {
         let viewModel = LibraryViewModel(repository: repository)
         
         let libraryVC = LibraryViewController(
-            viewModel: viewModel
+            viewModel: viewModel,
+            imageLoader: imageLoader
         )
         libraryVC.onSearchTapped = { [weak self] in
             self?.showSearch()
@@ -120,8 +123,8 @@ final class AppCoordinator {
     }
     
     private func showSearch(){
-        let viewModel = SearchViewModel(repository: repository)
-        let searchVC = SearchViewController(viewModel: viewModel)
+        let viewModel = SearchViewModel(repository: repository, recentSearchesStore: recentSearchesStore)
+        let searchVC = SearchViewController(viewModel: viewModel, imageLoader: imageLoader)
         
         searchVC.onBookSelected = { [weak self] id in
             guard let self else { return }
@@ -133,13 +136,13 @@ final class AppCoordinator {
     
     private func showBookDetail(id: String, on nav: UINavigationController) {
         let viewModel = BookDetailViewModel(repository: repository,favoritesStore: favoritesStore, bookID: id)
-        let detailVC = BookDetailViewController(viewModel: viewModel)
+        let detailVC = BookDetailViewController(viewModel: viewModel, imageLoader: imageLoader)
         nav.pushViewController(detailVC, animated: true)
     }
     
     private func showFavorites() {
         let viewModel = FavoritesViewModel(favoritesStore: favoritesStore)
-        let favoritesVC = FavoritesViewController(viewModel: viewModel)
+        let favoritesVC = FavoritesViewController(viewModel: viewModel, imageLoader: imageLoader)
         
         favoritesVC.onBookSelected = { [weak self] id in
             guard let self else { return }

@@ -19,11 +19,13 @@ final class BookDetailViewController: UIViewController{
     private let infoStack = UIStackView()
     
     private let errorView = ErrorStateView()
-    //dependincies
     private let viewModel: BookDetailViewModel
-    
-    init(viewModel: BookDetailViewModel) {
+    private let imageLoader: ImageLoader
+    // DI OLMADAN
+    //private let repository: BookRepository = GoogleBooksRepository(apiClient: APIClient())
+    init(viewModel: BookDetailViewModel, imageLoader: ImageLoader) {
         self.viewModel = viewModel
+        self.imageLoader = imageLoader
         super.init(nibName: nil, bundle: nil)
     }
     
@@ -176,24 +178,20 @@ final class BookDetailViewController: UIViewController{
     }
     
     private func loadCover(large: URL?, fallback: URL?) {
-        Task { [weak self] in
+        Task { [weak self, imageLoader] in
             
-            if let large, let image = await Self.downloadImage(from: large),
+            if let large, let image = await imageLoader.image(for: large),
                image.size.height > image.size.width {
                 self?.coverImageView.image = image
                 return
             }
             
-            if let fallback, let image = await Self.downloadImage(from: fallback) {
+            if let fallback, let image = await imageLoader.image(for: fallback) {
                 self?.coverImageView.image = image
             }
         }
     }
     
-    private static func downloadImage(from url: URL) async -> UIImage? {
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-        return UIImage(data: data)
-    }
     @objc private func favoriteTapped() {
         viewModel.toggleFavorite()
     }

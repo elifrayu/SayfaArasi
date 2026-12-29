@@ -11,8 +11,12 @@ final class SearchViewController: UIViewController {
     var onBookSelected: ((String) -> Void)?
 
     private let viewModel: SearchViewModel
+    private let imageLoader: ImageLoader
 
     private let searchBar = UISearchBar()
+    private let recentScrollView = UIScrollView()
+    private let recentStack = UIStackView()
+    private lazy var recentHeight = recentScrollView.heightAnchor.constraint(equalToConstant: 0)
     private let layout = UICollectionViewFlowLayout()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
     private let activityIndicator = UIActivityIndicatorView(style: .large)
@@ -21,8 +25,9 @@ final class SearchViewController: UIViewController {
     private var isLoadingNextPage = false
     private weak var footerView: LoadingFooterView?
 
-    init(viewModel: SearchViewModel) {
+    init(viewModel: SearchViewModel, imageLoader: ImageLoader) {
         self.viewModel = viewModel
+        self.imageLoader = imageLoader
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -37,7 +42,9 @@ final class SearchViewController: UIViewController {
         setupSearchBar()
         setupCollectionView()
         setupStateViews()
+        setupRecentSearches()
         setupConstraints()
+        showRecentSearches()
         bindViewModel()
         viewModel.retry()
     }
@@ -60,6 +67,30 @@ final class SearchViewController: UIViewController {
         searchBar.searchBarStyle = .minimal
         searchBar.delegate = self
         view.addSubview(searchBar)
+    }
+
+    private func setupRecentSearches() {
+        recentScrollView.showsHorizontalScrollIndicator = false
+        recentStack.spacing = 8
+        view.addSubview(recentScrollView)
+        recentScrollView.addSubview(recentStack)
+    }
+
+    private func showRecentSearches() {
+        // eski butonları temizle
+        recentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+
+        // her kelime için bir buton
+        for word in viewModel.recentSearches {
+            let button = UIButton(configuration: .gray(), primaryAction: UIAction(title: word) { [weak self] _ in
+                self?.searchBar.text = word
+                self?.searchBar.resignFirstResponder()
+                self?.viewModel.search(text: word)
+            })
+            recentStack.addArrangedSubview(button)
+        }
+        // kelime yoksa yer kaplamasın
+        recentHeight.constant = viewModel.recentSearches.isEmpty ? 0 : 36
     }
 
     private func setupCollectionView() {
@@ -92,7 +123,7 @@ final class SearchViewController: UIViewController {
     }
 
     private func setupConstraints() {
-        [searchBar, collectionView, activityIndicator, errorView].forEach {
+        [searchBar, recentScrollView, recentStack, collectionView, activityIndicator, errorView].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
         }
         NSLayoutConstraint.activate([
@@ -100,7 +131,18 @@ final class SearchViewController: UIViewController {
             searchBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
             searchBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
 
-            collectionView.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 12),
+            recentScrollView.topAnchor.constraint(equalTo: searchBar.bottomAnchor, constant: 8),
+            recentScrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            recentScrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            recentHeight,
+
+            recentStack.topAnchor.constraint(equalTo: recentScrollView.contentLayoutGuide.topAnchor),
+            recentStack.bottomAnchor.constraint(equalTo: recentScrollView.contentLayoutGuide.bottomAnchor),
+            recentStack.leadingAnchor.constraint(equalTo: recentScrollView.contentLayoutGuide.leadingAnchor),
+            recentStack.trailingAnchor.constraint(equalTo: recentScrollView.contentLayoutGuide.trailingAnchor),
+            recentStack.heightAnchor.constraint(equalTo: recentScrollView.frameLayoutGuide.heightAnchor),
+
+            collectionView.topAnchor.constraint(equalTo: recentScrollView.bottomAnchor, constant: 12),
             collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
             collectionView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
@@ -157,6 +199,8 @@ extension SearchViewController: UISearchBarDelegate {
     }
 
     func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        viewModel.saveSearch(text: searchBar.text ?? "")
+        showRecentSearches()
         searchBar.resignFirstResponder()
     }
 }
@@ -173,7 +217,7 @@ extension SearchViewController: UICollectionViewDataSource {
             withReuseIdentifier: BookCollectionViewCell.reuseIdentifier,
             for: indexPath
         ) as! BookCollectionViewCell
-        cell.configure(book: viewModel.books[indexPath.item])
+        cell.configure(book: viewModel.books[indexPath.item], imageLoader: imageLoader)
         return cell
     }
 

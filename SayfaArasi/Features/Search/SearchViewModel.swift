@@ -30,13 +30,27 @@ final class SearchViewModel {
     private var hasMorePages = true
     private var isLoadingNextPage = false
     private var searchTask: Task<Void, Never>?
+    
+    private let recentSearchesStore: RecentSearchesStore
 
-    init(repository: BookRepository) {
+    init(repository: BookRepository, recentSearchesStore: RecentSearchesStore) {
         self.repository = repository
+        self.recentSearchesStore = recentSearchesStore
     }
+    
+    var recentSearches: [String] {
+        recentSearchesStore.searches
+    }
+
+    func saveSearch(text: String) {
+        recentSearchesStore.add(text)
+        print("son aramalar:", recentSearches) 
+    }
+    
     func search(text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         let query = trimmed.isEmpty ? defaultQuery : trimmed
+        //let query = trimmed.isEmpty ? defaultQuery : "inauthor:" + trimmed
 
         searchTask?.cancel()
         searchTask = Task { [weak self] in

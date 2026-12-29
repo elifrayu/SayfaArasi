@@ -35,10 +35,11 @@ final class LibraryViewController: UIViewController {
         frame: .zero,
         collectionViewLayout: layout
     )
-    
+    private let imageLoader: ImageLoader
     // dışarıdan bir viewmodel verilmesi zorunlu tutmak için
-    init(viewModel: LibraryViewModel) {
+    init(viewModel: LibraryViewModel, imageLoader: ImageLoader) {
         self.viewModel = viewModel
+        self.imageLoader = imageLoader
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -297,7 +298,7 @@ extension LibraryViewController: UICollectionViewDataSource {
 
         let book = viewModel.books[indexPath.item]
         // kitap bilgileri hücreye aktarılıyor
-        cell.configure(book: book)
+        cell.configure(book: book, imageLoader: imageLoader)
 
         return cell
     }

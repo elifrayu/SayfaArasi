@@ -68,18 +68,17 @@ final class FavoriteTableViewCell: UITableViewCell {
         ])
     }
 
-    func configure(book: Book) {
+    func configure(book: Book, imageLoader: ImageLoader) {
         titleLabel.text = book.title
         authorLabel.text = book.authors.isEmpty ? Localization.text("book.anonymous") : book.authors.joined(separator: ", ")
-        loadCover(from: book.coverURL)
+        loadCover(from: book.coverURL, using: imageLoader)
     }
 
-    private func loadCover(from url: URL?) {
+    private func loadCover(from url: URL?, using imageLoader: ImageLoader) {
         guard let url else { return }
         currentURL = url
         imageTask = Task { [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: url),
-                  let image = UIImage(data: data) else { return }
+            guard let image = await imageLoader.image(for: url) else { return }
             guard !Task.isCancelled, self?.currentURL == url else { return }
             self?.coverImageView.image = image
         }

@@ -5,6 +5,7 @@
 //  Created by elif uyar on 22.12.2026.
 //
 import Swinject
+
 final class DIManager{
     //bir tane oluştur onu herkes kullansın
     static let shared = DIManager()
@@ -26,8 +27,12 @@ final class DIManager{
         container.register(SettingsStore.self) { _ in
             UserDefaultsSettingsStore()
         }
-        .inObjectScope(.container)
+        .inObjectScope(.container) //bir kere oluştur, hep onu ver. kutuda hep sakla.
         
+        container.register(RecentSearchesStore.self) { _ in
+            UserDefaultsRecentSearchesStore()
+        }
+        .inObjectScope(.container)
     }
     //repository için
     private func registerNetwork() {
@@ -38,6 +43,11 @@ final class DIManager{
 
         container.register(BookRepository.self) { r in
             GoogleBooksRepository(apiClient: r.resolve(APIClient.self)!)
+        }
+        .inObjectScope(.container)
+        
+        container.register(ImageLoader.self){_ in
+            ImageLoader()
         }
         .inObjectScope(.container)
     }

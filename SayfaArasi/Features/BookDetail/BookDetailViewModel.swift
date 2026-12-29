@@ -28,6 +28,7 @@ final class BookDetailViewModel {
     private let bookID: String
     
     private let favoritesStore: FavoritesStore
+    
     var onFavoriteChange: ((Bool) -> Void)?
 
     init(repository: BookRepository,favoritesStore: FavoritesStore, bookID: String) {

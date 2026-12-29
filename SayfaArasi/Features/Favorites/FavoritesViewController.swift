@@ -11,11 +11,13 @@ final class FavoritesViewController: UIViewController {
     var onBookSelected: ((String) -> Void)?
 
     private let viewModel: FavoritesViewModel
+    private let imageLoader: ImageLoader
     private let tableView = UITableView()
     private let emptyLabel = UILabel()
 
-    init(viewModel: FavoritesViewModel) {
+    init(viewModel: FavoritesViewModel, imageLoader: ImageLoader) {
         self.viewModel = viewModel
+        self.imageLoader = imageLoader
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -85,7 +87,7 @@ extension FavoritesViewController: UITableViewDataSource {
             withIdentifier: FavoriteTableViewCell.reuseIdentifier,
             for: indexPath
         ) as! FavoriteTableViewCell
-        cell.configure(book: viewModel.books[indexPath.row])
+        cell.configure(book: viewModel.books[indexPath.row], imageLoader: imageLoader)
         return cell
     }
 }
